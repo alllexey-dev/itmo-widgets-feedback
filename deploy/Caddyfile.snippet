@@ -1,0 +1,35 @@
+# For stacks/edge/Caddyfile in ~/proj/srvscripts. Moderation goes through Authelia first; only then Caddy adds the
+# proxy secret the app checks. Public paths never carry Remote-* headers or the secret.
+fb.widgets.alllexey.dev {
+	import common
+	import strict_headers
+	request_body {
+		max_size 230MB
+	}
+	@admin path /admin /admin/* /api/admin/*
+	handle @admin {
+		import admin
+		reverse_proxy feedback:8080 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Feedback-Proxy-Secret "{$FEEDBACK_PROXY_SECRET}"
+		}
+	}
+	handle {
+		reverse_proxy feedback:8080 {
+			header_up X-Real-IP {remote_host}
+			header_up -Remote-User
+			header_up -Remote-Groups
+			header_up -Remote-Name
+			header_up -Remote-Email
+			header_up -X-Feedback-Proxy-Secret
+		}
+	}
+}
+
+# stacks/auth/configuration.yml, access_control.rules:
+#    - domain: fb.widgets.alllexey.dev
+#      resources:
+#        - '^/admin([/?].*)?$'
+#        - '^/api/admin/.*$'
+#      policy: two_factor
+#      subject: group:admins
