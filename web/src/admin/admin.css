@@ -1,0 +1,88 @@
+/* The moderation page. Tokens only; raw px for the preview height and breakpoints. */
+
+.adm-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: var(--spacing-8) var(--spacing-6) 0;
+}
+
+@media (max-width: 620px) {
+  .adm-page {
+    padding: var(--spacing-6) var(--spacing-4) 0;
+  }
+}
+
+/* Data that is being replaced stays readable under a soft overlay (the main website's `.loadable`). */
+.adm-loadable {
+  transition: opacity 0.2s ease;
+}
+
+.adm-loadable[data-loading='true'] {
+  opacity: 0.55;
+  transition-delay: 0.15s;
+}
+
+.adm-chip-count {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.adm-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-file {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+}
+
+.adm-file-preview {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  background: var(--color-background-muted);
+}
+
+video.adm-file-preview {
+  object-fit: contain;
+}
+
+.adm-file-placeholder {
+  padding: var(--spacing-3);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.adm-file-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-footer-end {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-loadable {
+    transition: none;
+  }
+}

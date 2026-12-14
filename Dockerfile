@@ -1,4 +1,4 @@
-# Feedback site of ITMO.Widgets (fb.widgets.alllexey.dev): Svelte frontend embedded into a static Go binary.
+# Feedback site of ITMO.Widgets (fb.widgets.alllexey.dev): React + Astryx frontend embedded into a static Go binary.
 FROM node:24-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json web/.npmrc ./

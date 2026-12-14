@@ -3,13 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f9f9ff" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- The page background of the theme (--color-background-body) in each scheme. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1f1f1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1b1b" />
     <meta name="description" content="Сообщите о проблеме в ITMO.Widgets, предложите идею и проголосуйте за идеи других." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%233a5488'/%3E%3Cpath d='M9 11h14v8h-8l-4 4v-4H9z' fill='%23fff'/%3E%3C/svg%3E" />
+    <link rel="icon" href="/img/favicon.png" />
     <title>Обратная связь · ITMO.Widgets</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

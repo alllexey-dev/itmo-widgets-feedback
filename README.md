@@ -59,8 +59,10 @@
 
 - `*.go`: HTTP-сервер (`server.go`), публичный API (`public.go`), модерация (`admin.go`), хранилище SQLite с
   миграциями (`store.go`), вложения и определение типа (`uploads.go`), ограничения частоты (`ratelimit.go`).
-- `web/`: Svelte 5, Vite и TypeScript на `@alllexey/ui`. Собирается в `web/dist` и встраивается в бинарник.
-  `/` - форма с плавающими карточками идей, `/admin` - страница модерации.
+- `web/`: React 19, TypeScript и Vite на [Astryx](https://www.npmjs.com/package/@astryxdesign/core) с темой
+  основного сайта (копия из `itmo-widgets-web`, см. `web/src/theme/README.md`). Собирается в `web/dist` и
+  встраивается в бинарник. `/` - форма с плавающими карточками идей, `/admin` - страница модерации.
+  `web/src/lib` - API, форматирование и логика без UI, с тестами vitest.
 - `deploy/`: compose-файл стека `feedback`, скрипт выкладки, сайт Caddy и правило Authelia.
 
 ### Сборка и тесты
@@ -71,8 +73,9 @@ docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine sh -c 'go vet ./... &&
 ```
 
 Тестам Go нужен `web/dist`: сначала `npm run build`. Локально бэкенд запускается в `golang:1.26-alpine` с
-`FEEDBACK_SECRET`, `FEEDBACK_PROXY_SECRET` и `FEEDBACK_INSECURE_COOKIES=1`; `npm run dev` проксирует `/api` на
-него, а с `FEEDBACK_DEV_SECRET` добавляет заголовки, которые ставят Caddy и Authelia, так что работает и
+`FEEDBACK_SECRET`, `FEEDBACK_PROXY_SECRET` и `FEEDBACK_INSECURE_COOKIES=1` (одноразовые значения, не из `.env`)
+на порту 8080; `npm run dev` (http://127.0.0.1:5190) проксирует `/api` на него (адрес меняется через
+`FEEDBACK_DEV_TARGET`), а с `FEEDBACK_DEV_SECRET` добавляет заголовки, которые ставят Caddy и Authelia, так что работает и
 `/admin`. Образ собирает обе части и запускает все проверки: `docker build .`.
 
 ### Выкладка

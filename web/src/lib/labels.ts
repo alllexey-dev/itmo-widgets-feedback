@@ -1,27 +1,45 @@
-import type { IdeaStatus, Kind, Platform, SubmissionStatus } from "./api";
+import {
+  Bug,
+  CalendarClock,
+  CircleCheck,
+  Lightbulb,
+  MessageSquare,
+  Rocket,
+  Vote,
+  type LucideIcon,
+} from 'lucide-react';
+import type { IdeaStatus, Kind, Platform, SubmissionStatus } from './api';
 
-export const kindLabels: Record<Kind, { label: string; icon: string }> = {
-  bug: { label: "Проблема", icon: "bug_report" },
-  idea: { label: "Идея", icon: "lightbulb" },
-  other: { label: "Другое", icon: "chat" },
+/** Colours of a status `Token`. The theme's accent is monochrome, so states use the named hues. */
+export type Tone = 'gray' | 'blue' | 'orange' | 'green';
+
+export const kindLabels: Record<Kind, { label: string; icon: LucideIcon }> = {
+  bug: { label: 'Проблема', icon: Bug },
+  idea: { label: 'Идея', icon: Lightbulb },
+  other: { label: 'Другое', icon: MessageSquare },
 };
 
-export const platformLabels: Record<Exclude<Platform, "">, string> = {
-  android: "Android",
-  ios: "iOS",
-  web: "Веб",
+export const platformLabels: Record<Exclude<Platform, ''>, string> = {
+  android: 'Android',
+  ios: 'iOS',
+  web: 'Веб',
 };
 
-export const ideaStatusLabels: Record<IdeaStatus, { label: string; icon: string; tone: string }> = {
-  open: { label: "Голосование", icon: "how_to_vote", tone: "neutral" },
-  planned: { label: "Запланировано", icon: "event", tone: "primary" },
-  in_progress: { label: "В работе", icon: "rocket_launch", tone: "warn" },
-  done: { label: "Готово", icon: "task_alt", tone: "ok" },
+export const ideaStatusLabels: Record<IdeaStatus, { label: string; icon: LucideIcon; tone: Tone }> = {
+  open: { label: 'Голосование', icon: Vote, tone: 'gray' },
+  planned: { label: 'Запланировано', icon: CalendarClock, tone: 'blue' },
+  in_progress: { label: 'В работе', icon: Rocket, tone: 'orange' },
+  done: { label: 'Готово', icon: CircleCheck, tone: 'green' },
 };
 
-export const submissionStatusLabels: Record<SubmissionStatus, { label: string; tone: string }> = {
-  new: { label: "Новое", tone: "primary" },
-  in_progress: { label: "В работе", tone: "warn" },
-  done: { label: "Готово", tone: "ok" },
-  rejected: { label: "Отклонено", tone: "neutral" },
+export const submissionStatusLabels: Record<SubmissionStatus, { label: string; tone: Tone }> = {
+  new: { label: 'Новое', tone: 'blue' },
+  in_progress: { label: 'В работе', tone: 'orange' },
+  done: { label: 'Готово', tone: 'green' },
+  rejected: { label: 'Отклонено', tone: 'gray' },
 };
+
+export const kinds = Object.keys(kindLabels) as Kind[];
+export const platforms = Object.keys(platformLabels) as Exclude<Platform, ''>[];
+export const ideaStatuses = Object.keys(ideaStatusLabels) as IdeaStatus[];
+export const submissionStatuses = Object.keys(submissionStatusLabels) as SubmissionStatus[];

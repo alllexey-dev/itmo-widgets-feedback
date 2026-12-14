@@ -1,0 +1,232 @@
+/*
+ * The public page: the form column and the idea cloud beside it. Tokens only; raw px is used for the
+ * column width, card sizes and breakpoints.
+ */
+
+/* The column of the form, above the floating cards. */
+.fb-column {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  padding: var(--spacing-10) var(--spacing-4) 0;
+}
+
+/* The longest word of the title must fit a phone screen (as `.doc-title` on the main website). */
+.fb-column .fb-title {
+  font-size: clamp(var(--font-size-2xl), 7.4vw, var(--text-display-2-size));
+}
+
+@media (max-width: 620px) {
+  .fb-column {
+    padding-top: var(--spacing-8);
+  }
+
+  .fb-column .fb-form-card {
+    padding: var(--spacing-5) var(--spacing-4);
+  }
+
+  .fb-form .fb-submit {
+    width: 100%;
+  }
+}
+
+/* Left empty by people; bots fill every field. */
+.fb-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.fb-file-thumb {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-element);
+  object-fit: cover;
+  background: var(--color-background-muted);
+}
+
+/* The thank-you state after sending. */
+.fb-done {
+  animation: fb-pop 0.5s ease-out;
+}
+
+.fb-done-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  color: var(--color-on-success-muted);
+  background: var(--color-success-muted);
+}
+
+.fb-done .fb-done-text {
+  max-width: 420px;
+}
+
+@keyframes fb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Text the user wrote keeps its line breaks. */
+.fb-prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A row of the full list: the status above the title. */
+.fb-idea-row-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-1-5);
+  white-space: normal;
+}
+
+.fb-idea-row-title {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .fb-idea-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* The card of an idea; the best-supported one is raised a little. */
+.fb-idea-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.fb-idea-card[data-top] {
+  border-color: var(--color-border-emphasized);
+}
+
+/* Narrow screens: the best ideas under the form, scrolling sideways. */
+.fb-strip {
+  min-width: 0;
+}
+
+.fb-strip .fb-strip-all {
+  flex: none;
+}
+
+.fb-strip-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(280px, 78vw);
+  gap: var(--spacing-3);
+  margin: 0 calc(-1 * var(--spacing-4));
+  padding: var(--spacing-1) var(--spacing-4) var(--spacing-3);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--spacing-4);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.fb-strip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.fb-strip-row > li {
+  display: grid;
+  scroll-snap-align: start;
+}
+
+/* Wide screens: ideas float in the lanes beside the form. */
+.fb-cloud {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fb-cloud-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  pointer-events: auto;
+  transition: transform 0.9s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fb-cloud-float {
+  grid-area: 1 / 1;
+  rotate: var(--fb-tilt);
+  animation: fb-drift var(--fb-drift) ease-in-out var(--fb-delay) infinite alternate;
+  transition:
+    rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fb-cloud-float[data-entering] {
+  animation:
+    fb-enter 0.65s cubic-bezier(0.34, 1.56, 0.64, 1),
+    fb-drift var(--fb-drift) ease-in-out var(--fb-delay) infinite alternate;
+}
+
+.fb-cloud-float[data-leaving] {
+  z-index: 1;
+  animation: fb-leave 0.25s ease-out forwards;
+  pointer-events: none;
+}
+
+.fb-cloud-slot:hover > .fb-cloud-float,
+.fb-cloud-slot:focus-within > .fb-cloud-float {
+  rotate: 0deg;
+  scale: 1.04;
+  animation-play-state: paused;
+}
+
+@keyframes fb-drift {
+  0% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 6px -10px;
+  }
+  70% {
+    translate: -5px -4px;
+  }
+  100% {
+    translate: 3px 8px;
+  }
+}
+
+@keyframes fb-enter {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+@keyframes fb-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-cloud-float,
+  .fb-done {
+    animation: none;
+  }
+}
