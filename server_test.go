@@ -256,10 +256,46 @@ func TestVoteIsCountedOncePerVoterAndCanBeChanged(t *testing.T) {
 	first := h.vote(it.ID, 1, nil, "198.51.100.7")
 	cookies := first.Result().Cookies()
 	h.vote(it.ID, 1, cookies, "198.51.100.7")
-	changed := decode[idea](t, h.vote(it.ID, -1, cookies, "198.51.100.7"))
+	h.vote(it.ID, -1, cookies, "198.51.100.7")
 
-	if changed.Ups != 0 || changed.Downs != 1 || changed.MyVote != -1 {
-		t.Fatalf("unexpected tally: %+v", changed)
+	admin := decode[struct{ Ideas []idea }](t, h.admin(http.MethodGet, "/api/admin/ideas", nil))
+	if got := admin.Ideas[0]; got.Ups != 0 || got.Downs != 1 {
+		t.Fatalf("unexpected tally: %+v", got)
+	}
+}
+
+func TestVoteResponseShowsOwnVoteWithoutDislikes(t *testing.T) {
+	h := newHarness(t)
+	it := h.publishIdea("Виджет дедлайнов")
+
+	w := h.vote(it.ID, -1, nil, "198.51.100.7")
+
+	if strings.Contains(w.Body.String(), "downs") || decode[idea](t, w).MyVote != -1 {
+		t.Fatalf("unexpected vote response: %s", w.Body)
+	}
+}
+
+func TestPublicIdeasShowLikesOnlyAndRankByThem(t *testing.T) {
+	h := newHarness(t)
+	disliked := h.publishIdea("Идея с дизлайками")
+	liked := h.publishIdea("Идея с лайком")
+	for i := 0; i < 3; i++ {
+		h.vote(disliked.ID, -1, nil, fmt.Sprintf("203.0.113.%d", i))
+	}
+	h.vote(liked.ID, 1, nil, "203.0.113.9")
+
+	w := h.do(request{method: http.MethodGet, path: "/api/ideas"})
+
+	if strings.Contains(w.Body.String(), "downs") {
+		t.Fatalf("public list exposes dislikes: %s", w.Body)
+	}
+	list := decode[struct{ Ideas []idea }](t, w)
+	if len(list.Ideas) != 2 || list.Ideas[0].ID != liked.ID {
+		t.Fatalf("liked idea is not first: %+v", list.Ideas)
+	}
+	admin := decode[struct{ Ideas []idea }](t, h.admin(http.MethodGet, "/api/admin/ideas", nil))
+	if admin.Ideas[1].Downs != 3 {
+		t.Fatalf("moderator does not see dislikes: %+v", admin.Ideas)
 	}
 }
 

@@ -16,7 +16,7 @@
   </div>
   {#if idea.body}<p class="body m3-body-large">{idea.body}</p>{/if}
   <div class="vote">
-    <VoteButtons up={idea.ups} down={idea.downs} value={idea.myVote} large onchange={(v) => ideas.vote(idea.id, v)} />
+    <VoteButtons up={idea.ups} value={idea.myVote} large onchange={(v) => ideas.vote(idea.id, v)} />
     <span class="m3-body-small m3-muted">Голоса помогают решить, что делать в первую очередь</span>
   </div>
   {#snippet actions()}

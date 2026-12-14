@@ -13,7 +13,7 @@
   </div>
   <ul class="row">
     {#each items as it, i (it.id)}
-      <li><IdeaCard idea={it} top={i === 0 && it.ups - it.downs > 0} onopen={() => onopen(it.id)} /></li>
+      <li><IdeaCard idea={it} top={i === 0 && it.ups > 0} onopen={() => onopen(it.id)} /></li>
     {/each}
   </ul>
 </section>

@@ -215,10 +215,11 @@
               <button class="main open" onclick={() => (editing = { idea: it })}>
                 <span class="headline">{it.title}</span>
                 <span class="support">
-                  {it.ups} за · {it.downs} против · счёт {score(it)}{#if it.submissionId} · из обращения №{it.submissionId}{/if}
+                  {it.ups} за · {it.downs ?? 0} против · счёт {score(it)}{#if it.submissionId} · из обращения №{it.submissionId}{/if}
                 </span>
               </button>
               <span class="trail controls">
+                {#if (it.downs ?? 0) > it.ups}<span class="m3-pill warn" title="Дизлайков больше, чем лайков">Больше против</span>{/if}
                 <StatusPill status={it.status} />
                 <Switch checked={!it.hidden} label="Показывать на сайте" onchange={(v) => toggleHidden(it, v)} />
                 <button class="m3-icon-btn" aria-label="Изменить «{it.title}»" title="Изменить" onclick={() => (editing = { idea: it })}><Icon name="edit" size={20} /></button>
@@ -243,7 +244,7 @@
   <ConfirmDialog
     danger
     title="Удалить идею?"
-    text="«{it.title}» исчезнет с сайта вместе с голосами ({it.ups + it.downs}). Чтобы просто убрать её с сайта, выключите показ."
+    text="«{it.title}» исчезнет с сайта вместе с голосами ({it.ups + (it.downs ?? 0)}). Чтобы просто убрать её с сайта, выключите показ."
     confirmLabel="Удалить"
     onconfirm={() => removeIdea(it)}
     oncancel={() => (deletingIdea = null)}

@@ -18,7 +18,7 @@
     "vitest": "5.0.3"
   },
   "dependencies": {
-    "@alllexey/ui": "0.3.0",
+    "@alllexey/ui": "file:../../ui",
     "@material-symbols/svg-400": "0.47.6"
   }
 }

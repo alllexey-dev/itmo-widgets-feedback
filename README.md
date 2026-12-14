@@ -1,45 +1,86 @@
-# itmo-widgets-feedback
+<p align="center">
+  <img src="docs/images/icon.png" width="96" alt="Иконка ITMO.Widgets" />
+</p>
 
-Feedback site of ITMO.Widgets at https://fb.widgets.alllexey.dev: users report problems (with screenshots and
-screen recordings), suggest ideas and vote on the ideas the developer has published. Moderation is at `/admin`.
+<h1 align="center">ITMO.Widgets Feedback</h1>
 
-## Layout
+<p align="center">
+  <strong>Обратная связь ITMO.Widgets</strong>
+  <br />
+  Сообщения об ошибках, идеи и голосование за них на fb.widgets.alllexey.dev
+</p>
 
-- `*.go`: HTTP server (`server.go`), public API (`public.go`), moderation (`admin.go`), SQLite store with
-  migrations (`store.go`), attachment storage and type sniffing (`uploads.go`), rate limits (`ratelimit.go`).
-- `web/`: Svelte 5 + Vite + TypeScript on `@alllexey/ui`, built into `web/dist` and embedded into the binary.
-  `/` is the form with the floating idea cards, `/admin` the moderation page.
-- `deploy/`: compose file of the `feedback` stack, the deploy script, the Caddy site and the Authelia rule.
+<p align="center">
+  <a href="https://fb.widgets.alllexey.dev"><strong>Открыть форму</strong></a> ·
+  <a href="https://github.com/alllexey-dev/ITMO.Widgets">Приложение</a> ·
+  <a href="https://t.me/itmowidgets">Telegram</a>
+</p>
 
-## Trust model
+Сайт обратной связи приложения [ITMO.Widgets](https://github.com/alllexey-dev/ITMO.Widgets). Его открывает
+"Обратная связь" в приложении, а можно зайти и напрямую.
 
-- Public API: no login. Every non-GET request needs `X-Feedback-Csrf: 1`. Votes are tied to an anonymous
-  `fb_voter` cookie; at most 25 voters behind one address count per idea. Addresses are stored only as an HMAC
-  keyed with `FEEDBACK_SECRET`. Submissions are limited to 5 per 10 minutes per address, votes to 60 per minute.
-- Attachments: the type is sniffed from the content (PNG, JPEG, GIF, WebP, HEIC, AVIF, MP4, MOV, WebM), images up
-  to 15 MB and videos up to 100 MB, at most 6 files. They are served only to moderators, with a sandbox CSP.
-- Moderation: Caddy sends `/admin` and `/api/admin/*` through Authelia and then adds `X-Feedback-Proxy-Secret`.
-  The app refuses admin requests without that secret or without the `admins` group.
+## Что умеет
 
-## Linking from the app
+- **Сообщить об ошибке**: текст, скриншоты и записи экрана. Входить никуда не нужно.
+- **Предложить идею** или написать что-то ещё.
+- **Голосовать за идеи**, которые разработчик опубликовал.
+- **Модерация** на `/admin`: разбор сообщений и публикация идей.
 
-The app can open the form with context filled in:
+Приложение открывает форму с уже заполненным контекстом:
 `https://fb.widgets.alllexey.dev/?kind=bug&platform=android&version=2.3.0&device=Pixel%208`
 (`kind`: `bug`, `idea`, `other`; `platform`: `android`, `ios`, `web`).
 
-## Develop
+## Данные и доверие
+
+- Публичная часть работает без входа. Каждый запрос, кроме GET, требует заголовок `X-Feedback-Csrf: 1`.
+- Голос привязан к анонимной cookie `fb_voter`; с одного адреса за идею считается не больше 25 голосующих.
+  Адреса хранятся только как HMAC с ключом `FEEDBACK_SECRET`.
+- Ограничения: 5 сообщений за 10 минут и 60 голосов в минуту с одного адреса.
+- Вложения: тип определяется по содержимому (PNG, JPEG, GIF, WebP, HEIC, AVIF, MP4, MOV, WebM), картинки
+  до 15 МБ, видео до 100 МБ, не больше 6 файлов. Их видят только модераторы, отдаются они с sandbox CSP.
+- Модерация: Caddy пропускает `/admin` и `/api/admin/*` через Authelia и добавляет
+  `X-Feedback-Proxy-Secret`. Без этого секрета или без группы `admins` приложение отклоняет запрос.
+
+## Экосистема
+
+| Репозиторий | Что это |
+|---|---|
+| [ITMO.Widgets](https://github.com/alllexey-dev/ITMO.Widgets) | Приложение для Android и iPhone |
+| [itmo-widgets-backend](https://github.com/alllexey-dev/itmo-widgets-backend) | Сервер: друзья, приватность, очереди на спорт, отзывы, уведомления |
+| [itmo-widgets-web](https://github.com/alllexey-dev/itmo-widgets-web) | Сайт и веб-версия |
+| [itmo-widgets-agent](https://github.com/alllexey-dev/itmo-widgets-agent) | Агент для компьютера или сервера: автозапись на спорт без телефона |
+| [itmo-mcp](https://github.com/alllexey-dev/itmo-mcp) | MCP-сервер ИТМО для Claude, Codex, Cursor и других ассистентов |
+| [my-itmo-api](https://github.com/alllexey-dev/my-itmo-api) | Библиотека для My ITMO и БАРС: Kotlin Multiplatform и Java |
+| **itmo-widgets-feedback** (этот репозиторий) | Сайт обратной связи |
+
+## Разработчикам
+
+### Как устроено
+
+- `*.go`: HTTP-сервер (`server.go`), публичный API (`public.go`), модерация (`admin.go`), хранилище SQLite с
+  миграциями (`store.go`), вложения и определение типа (`uploads.go`), ограничения частоты (`ratelimit.go`).
+- `web/`: Svelte 5, Vite и TypeScript на `@alllexey/ui`. Собирается в `web/dist` и встраивается в бинарник.
+  `/` - форма с плавающими карточками идей, `/admin` - страница модерации.
+- `deploy/`: compose-файл стека `feedback`, скрипт выкладки, сайт Caddy и правило Authelia.
+
+### Сборка и тесты
 
 ```bash
 cd web && npm install && npm run check && npm test && npm run build
 docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine sh -c 'go vet ./... && go test ./...'
 ```
 
-Go tests need `web/dist` (run `npm run build` first). Locally the backend runs in `golang:1.26-alpine` with
-`FEEDBACK_SECRET`, `FEEDBACK_PROXY_SECRET` and `FEEDBACK_INSECURE_COOKIES=1`; `npm run dev` proxies `/api` to it,
-and with `FEEDBACK_DEV_SECRET` set it adds the headers Caddy and Authelia would add, so `/admin` works too.
-The image builds both and runs all checks: `docker build .`.
+Тестам Go нужен `web/dist`: сначала `npm run build`. Локально бэкенд запускается в `golang:1.26-alpine` с
+`FEEDBACK_SECRET`, `FEEDBACK_PROXY_SECRET` и `FEEDBACK_INSECURE_COOKIES=1`; `npm run dev` проксирует `/api` на
+него, а с `FEEDBACK_DEV_SECRET` добавляет заголовки, которые ставят Caddy и Authelia, так что работает и
+`/admin`. Образ собирает обе части и запускает все проверки: `docker build .`.
 
-## Deploy
+### Выкладка
 
-`deploy/deploy.sh` ships the committed HEAD into `/mnt/raid/srv/web/feedback` on alllexey.dev, backs up the
-database into `/mnt/raid/backups/deploys/feedback/` and rebuilds the container. Uploads stay in `data/uploads`.
+`deploy/deploy.sh` отправляет закоммиченный HEAD в `/mnt/raid/srv/web/feedback` на alllexey.dev, сохраняет
+копию базы в `/mnt/raid/backups/deploys/feedback/` и пересобирает контейнер. Вложения остаются в
+`data/uploads`.
+
+---
+
+Неофициальный проект, не связан с Университетом ИТМО.

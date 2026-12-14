@@ -37,7 +37,7 @@
   <h3 class="m3-title-medium">{idea.title}</h3>
   {#if idea.body}<p class="m3-body-medium m3-muted">{idea.body}</p>{/if}
   <div class="foot">
-    <VoteButtons up={idea.ups} down={idea.downs} value={idea.myVote} onchange={vote} />
+    <VoteButtons up={idea.ups} value={idea.myVote} onchange={vote} />
   </div>
 </article>
 

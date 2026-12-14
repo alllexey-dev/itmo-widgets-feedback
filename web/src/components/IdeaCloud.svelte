@@ -120,7 +120,7 @@
         >
           {#key id}
             <div class="float" style:--tilt="{p.tilt}deg" style:--drift="{p.drift}s" style:--delay="{-slot * 1.7}s" in:enter out:leave>
-              <IdeaCard idea={it} top={it.id === items[0]?.id && it.ups - it.downs > 0} onopen={() => onopen(it.id)} />
+              <IdeaCard idea={it} top={it.id === items[0]?.id && it.ups > 0} onopen={() => onopen(it.id)} />
             </div>
           {/key}
         </div>

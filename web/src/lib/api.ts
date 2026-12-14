@@ -9,7 +9,8 @@ export type Idea = {
   body: string;
   status: IdeaStatus;
   ups: number;
-  downs: number;
+  /** Moderation only: the public API does not show dislikes. */
+  downs?: number;
   myVote: -1 | 0 | 1;
   createdAt: string;
   hidden?: boolean;

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -36,13 +37,33 @@ func (s *server) handleMeta(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, meta{MaxFiles: maxFiles, MaxImageBytes: maxImageBytes, MaxVideoBytes: maxVideoBytes})
 }
 
+// publicIdea is what voters see: likes only. Dislikes are a signal for the moderator, so piling them up
+// changes nothing on the site.
+type publicIdea struct {
+	ID        int64     `json:"id"`
+	Title     string    `json:"title"`
+	Body      string    `json:"body"`
+	Status    string    `json:"status"`
+	Ups       int       `json:"ups"`
+	MyVote    int       `json:"myVote"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+func toPublic(it idea) publicIdea {
+	return publicIdea{ID: it.ID, Title: it.Title, Body: it.Body, Status: it.Status, Ups: it.Ups, MyVote: it.MyVote, CreatedAt: it.CreatedAt}
+}
+
 func (s *server) handleIdeas(w http.ResponseWriter, r *http.Request) {
 	items, err := s.store.ideas(r.Context(), s.voter(w, r, false), false)
 	if err != nil {
 		writeInternal(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ideas": items})
+	public := make([]publicIdea, len(items))
+	for i, it := range items {
+		public[i] = toPublic(it)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ideas": public})
 }
 
 func (s *server) handleVote(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +102,7 @@ func (s *server) handleVote(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, it)
+	writeJSON(w, http.StatusOK, toPublic(it))
 }
 
 // fieldRules: field -> min and max length in characters.

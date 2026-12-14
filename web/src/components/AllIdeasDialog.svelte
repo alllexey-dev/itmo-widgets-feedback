@@ -1,8 +1,7 @@
 <script lang="ts">
   import { ButtonGroup, Dialog, EmptyState, VoteButtons, type GroupOption } from "@alllexey/ui";
   import type { Idea } from "../lib/api";
-  import { score } from "../lib/votes";
-  import StatusPill from "./StatusPill.svelte";
+    import StatusPill from "./StatusPill.svelte";
   import { ideas } from "../lib/ideas.svelte";
 
   // Every published idea with sorting; a row opens the same details dialog as a card.
@@ -21,7 +20,7 @@
   $effect(() => {
     const list = $state.snapshot(items) as Idea[];
     const pick = order === "done" ? list.filter((i) => i.status === "done") : list.filter((i) => i.status !== "done");
-    pick.sort(order === "new" ? (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) : (a, b) => score(b) - score(a));
+    pick.sort(order === "new" ? (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) : (a, b) => b.ups - a.ups);
     frozen = pick.map((i) => i.id);
     // Re-sort only when the order or the set of ideas changes, not on every vote.
     void order;
@@ -47,7 +46,7 @@
             <span class="m3-title-medium title">{it.title}</span>
             {#if it.body}<span class="m3-body-medium m3-muted body">{it.body}</span>{/if}
           </button>
-          <VoteButtons up={it.ups} down={it.downs} value={it.myVote} onchange={(v) => ideas.vote(it.id, v)} />
+          <VoteButtons up={it.ups} value={it.myVote} onchange={(v) => ideas.vote(it.id, v)} />
         </li>
       {/each}
     </ul>

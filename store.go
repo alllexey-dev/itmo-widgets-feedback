@@ -363,13 +363,13 @@ func scanIdea(row interface{ Scan(...any) error }) (idea, error) {
 	return it, nil
 }
 
-// ideas lists ideas, the most supported first; myVote is the given voter's vote.
+// ideas lists ideas, the most liked first (dislikes never move an idea); myVote is the given voter's vote.
 func (s *store) ideas(ctx context.Context, voter string, withHidden bool) ([]idea, error) {
 	query := "SELECT " + ideaColumns + " FROM ideas i LEFT JOIN votes v ON v.idea_id = i.id"
 	if !withHidden {
 		query += " WHERE i.hidden = 0"
 	}
-	query += " GROUP BY i.id ORDER BY COALESCE(SUM(v.value), 0) DESC, i.created_at DESC, i.id DESC"
+	query += " GROUP BY i.id ORDER BY COALESCE(SUM(v.value = 1), 0) DESC, i.created_at DESC, i.id DESC"
 	rows, err := s.db.QueryContext(ctx, query, voter)
 	if err != nil {
 		return nil, err
