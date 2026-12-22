@@ -1,3 +1,5 @@
+import { here } from "../base";
+
 export type Kind = "bug" | "idea" | "other";
 export type Platform = "" | "android" | "ios" | "web";
 export type IdeaStatus = "open" | "planned" | "in_progress" | "done";
@@ -65,7 +67,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const method = init.method ?? "GET";
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(here(path), {
       method,
       credentials: "same-origin",
       headers: method === "GET" ? {} : { ...csrf, "Content-Type": "application/json" },
@@ -83,7 +85,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 export function upload<T>(path: string, form: FormData, onProgress: (fraction: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", path);
+    xhr.open("POST", here(path));
     xhr.setRequestHeader("X-Feedback-Csrf", "1");
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onerror = () => reject(new ApiError(0, "network", "network error"));

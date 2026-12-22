@@ -59,9 +59,9 @@
 
 - `*.go`: HTTP-сервер (`server.go`), публичный API (`public.go`), модерация (`admin.go`), хранилище SQLite с
   миграциями (`store.go`), вложения и определение типа (`uploads.go`), ограничения частоты (`ratelimit.go`).
-- `web/`: React 19, TypeScript и Vite на [Astryx](https://www.npmjs.com/package/@astryxdesign/core) с темой
-  основного сайта (копия из `itmo-widgets-web`, см. `web/src/theme/README.md`). Собирается в `web/dist` и
-  встраивается в бинарник. `/` - форма с плавающими карточками идей, `/admin` - страница модерации.
+- `web/`: React 19, TypeScript и Vite на [Astryx](https://www.npmjs.com/package/@astryxdesign/core). Тема, шапка
+  и меню аккаунта общие со всеми сервисами сайта: пакет `@itmo-widgets/frame` из `itmo-widgets-web`, архив лежит
+  в `web/vendor`. Собирается в `web/dist` и встраивается в бинарник. `/` - форма с плавающими карточками идей, `/admin` - страница модерации.
   `web/src/lib` - API, форматирование и логика без UI, с тестами vitest.
 - `deploy/`: compose-файл стека `feedback`, скрипт выкладки, сайт Caddy и правило Authelia.
 
@@ -77,6 +77,13 @@ docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine sh -c 'go vet ./... &&
 на порту 8080; `npm run dev` (http://127.0.0.1:5190) проксирует `/api` на него (адрес меняется через
 `FEEDBACK_DEV_TARGET`), а с `FEEDBACK_DEV_SECRET` добавляет заголовки, которые ставят Caddy и Authelia, так что работает и
 `/admin`. Образ собирает обе части и запускает все проверки: `docker build .`.
+
+Адрес сервиса задаётся при сборке фронтенда: по умолчанию это свой домен (`/`), а для пути на сайте -
+`docker build --build-arg FEEDBACK_BASE=/ideas/ .`; этот путь перед сервисом срезает Caddy. На своём домене шапка
+ведёт на сайт и не показывает аккаунт: спросить о нём может только сам сайт.
+
+Чтобы обновить общий пакет, соберите его в `itmo-widgets-web/web` (`npm run build:frame`), положите архив в
+`web/vendor` и выполните `npm install ./vendor/<архив>`.
 
 ### Выкладка
 

@@ -20,6 +20,7 @@ import { Token } from '@astryxdesign/core/Token';
 import { Check, ExternalLink, Image, Inbox, Lightbulb, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { BASE } from '../base';
 import { moderation, type IdeaDraft, type SubmissionFilter } from '../lib/admin';
 import { ApiError, type Idea, type Kind, type Submission, type SubmissionStatus } from '../lib/api';
 import { plural, when } from '../lib/format';
@@ -302,14 +303,10 @@ export default function AdminPage() {
 
   return (
     <SitePage
-      hasNav={false}
-      actions={<Button label="Открыть форму" variant="ghost" icon={<ExternalLink size={16} />} href="/" target="_blank" rel="noopener" />}
+      actions={<Button label="Открыть форму" variant="ghost" size="sm" icon={<ExternalLink size={16} />} href={BASE} isIconOnly={isNarrow} />}
     >
       <VStack gap={6} className="adm-page">
-        <VStack as="header" gap={1}>
-          <Heading level={1}>Модерация обратной связи</Heading>
-          <Text color="secondary">Обращения пользователей и идеи для голосования на fb.widgets.alllexey.dev</Text>
-        </VStack>
+        <Heading level={1}>Обращения и идеи</Heading>
         {content}
       </VStack>
 

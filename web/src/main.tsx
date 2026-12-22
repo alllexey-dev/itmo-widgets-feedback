@@ -1,21 +1,25 @@
-import './styles';
+import '@itmo-widgets/frame/styles.css';
 
 import { Center } from '@astryxdesign/core/Center';
 import { Spinner } from '@astryxdesign/core/Spinner';
+import { configureSite, FrameProviders, start } from '@itmo-widgets/frame';
 import { lazy, StrictMode, Suspense } from 'react';
-import { createRoot } from 'react-dom/client';
 
-import { Providers } from './Providers';
+import { BASE, here } from './base';
 import { PublicPage } from './public/PublicPage';
+import { MAIN_SITE } from './site/links';
 
 const AdminPage = lazy(() => import('./admin/AdminPage'));
 
-// Two pages, no router: Caddy puts /admin behind Authelia, everything else is the public form.
-const isAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+// On its own domain the service cannot ask the site who the visitor is: the header only links there.
+if (BASE === '/') configureSite(MAIN_SITE);
 
-createRoot(document.getElementById('root') as HTMLElement).render(
+// Two pages, no router: /admin is behind Authelia, everything else is the public form.
+const isAdmin = location.pathname === here('/admin') || location.pathname.startsWith(here('/admin/'));
+
+start(
   <StrictMode>
-    <Providers>
+    <FrameProviders>
       {isAdmin ? (
         <Suspense
           fallback={
@@ -29,6 +33,6 @@ createRoot(document.getElementById('root') as HTMLElement).render(
       ) : (
         <PublicPage />
       )}
-    </Providers>
+    </FrameProviders>
   </StrictMode>,
 );

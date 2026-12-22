@@ -1,27 +1,21 @@
+import { AppShell } from '@astryxdesign/core/AppShell';
+import { Header } from '@itmo-widgets/frame';
 import type { ReactNode } from 'react';
 
 import { SiteFooter } from './SiteFooter';
-import { SiteHeader } from './SiteHeader';
 
 import './site.css';
 
-/** The frame of the main website's public pages: header, content, footer. */
-export function SitePage({
-  hasNav = true,
-  actions,
-  className,
-  children,
-}: {
-  hasNav?: boolean;
-  actions?: ReactNode;
-  className?: string;
-  children: ReactNode;
-}) {
+const IDEAS = { id: 'ideas', name: 'Идеи', path: '/ideas/' };
+
+/** The frame of the service: the header of the site, the content and the footer. */
+export function SitePage({ actions, children }: { actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className={className ? `site ${className}` : 'site'}>
-      <SiteHeader hasNav={hasNav} actions={actions} />
-      <main className="site-main">{children}</main>
-      <SiteFooter />
-    </div>
+    <AppShell contentPadding={0} variant="section" topNav={<Header current={IDEAS} end={actions} />}>
+      <div className="site">
+        <div className="site-main">{children}</div>
+        <SiteFooter />
+      </div>
+    </AppShell>
   );
 }

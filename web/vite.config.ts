@@ -1,58 +1,19 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { framePage } from '@itmo-widgets/frame/vite';
+import { defineConfig } from 'vite';
 
 // `npm run dev` proxies /api to a local backend (README). With FEEDBACK_DEV_SECRET set, it also adds the
 // headers Caddy and Authelia would add, so /admin works locally.
 const target = process.env.FEEDBACK_DEV_TARGET ?? 'http://127.0.0.1:8080';
 const secret = process.env.FEEDBACK_DEV_SECRET;
 
-const LAYER_RULES_FILE = 'astryx-layer-slide-rules.css';
-
-/**
- * Astryx positions menus, tooltips and popovers with `@position-try` rules that it adds to the document
- * as an inline `<style>` on first use. Astryx skips adding one when an element with its id is already
- * there, so the page links the same rules as a file under that id: the site has no inline styles
- * (the same plugin as in itmo-widgets-web).
- */
-function layerSlideRules(): Plugin {
-  let css = '';
-  let id = '';
-  return {
-    name: 'astryx-layer-slide-rules',
-    async buildStart() {
-      // Not among the package's exports: the module is read by its path.
-      const file = resolve(import.meta.dirname, 'node_modules/@astryxdesign/core/dist/Layer/layerSlideRules.js');
-      const rules = (await import(pathToFileURL(file).href)) as { slideRulesCss: () => string; SLIDE_RULES_ID: string };
-      css = rules.slideRulesCss();
-      id = rules.SLIDE_RULES_ID;
-    },
-    configureServer(server) {
-      server.middlewares.use(`/${LAYER_RULES_FILE}`, (_request, response) => {
-        response.setHeader('Content-Type', 'text/css');
-        response.end(css);
-      });
-    },
-    generateBundle() {
-      this.emitFile({ type: 'asset', name: LAYER_RULES_FILE, source: css });
-    },
-    transformIndexHtml: {
-      order: 'post',
-      handler(_html, context) {
-        const built = Object.values(context.bundle ?? {}).find(
-          (file) => file.type === 'asset' && file.names.includes(LAYER_RULES_FILE),
-        );
-        const href = built ? `/${built.fileName}` : `/${LAYER_RULES_FILE}`;
-        return [{ tag: 'link', attrs: { rel: 'stylesheet', id, href }, injectTo: 'head' }];
-      },
-    },
-  };
-}
+// The address of the service: its own domain by default, a path of the site with FEEDBACK_BASE=/ideas/.
+const base = process.env.FEEDBACK_BASE ?? '/';
 
 export default defineConfig({
-  plugins: [layerSlideRules(), react()],
+  base,
+  plugins: [framePage(), react()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -65,8 +26,10 @@ export default defineConfig({
     port: 5190,
     strictPort: true,
     proxy: {
-      '/api': {
+      [`${base}api`]: {
         target,
+        // Caddy strips the path of the service too.
+        rewrite: (path) => path.slice(base.length - 1),
         headers: secret
           ? { 'X-Feedback-Proxy-Secret': secret, 'Remote-User': 'dev-preview', 'Remote-Groups': 'admins', 'Remote-Name': 'dev preview' }
           : {},

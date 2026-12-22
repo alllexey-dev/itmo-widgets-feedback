@@ -35,6 +35,7 @@ export function PublicPage() {
   const [isMetaFailed, setMetaFailed] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [isListOpen, setListOpen] = useState(false);
+  const isPhone = useMediaQuery('(max-width: 640px)');
   const isWide = useMediaQuery(`(min-width: ${CLOUD_MIN_WIDTH}px)`);
 
   const opened = openId === null ? undefined : items.find((i) => i.id === openId);
@@ -68,7 +69,13 @@ export function PublicPage() {
 
   const ideasButton =
     items.length > 0 ? (
-      <Button label={`Идеи · ${items.length}`} icon={<Lightbulb size={16} />} onClick={() => setListOpen(true)} />
+      <Button
+        label={`Голосовать · ${items.length}`}
+        size="sm"
+        isIconOnly={isPhone}
+        icon={<Lightbulb size={16} />}
+        onClick={() => setListOpen(true)}
+      />
     ) : null;
 
   return (

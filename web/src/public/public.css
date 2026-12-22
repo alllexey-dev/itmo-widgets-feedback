@@ -11,12 +11,12 @@
   width: 100%;
   max-width: 600px;
   margin-inline: auto;
-  padding: var(--spacing-10) var(--spacing-4) 0;
+  padding: var(--spacing-10) var(--spacing-4);
 }
 
-/* The longest word of the title must fit a phone screen (as `.doc-title` on the main website). */
+/* The longest word of the title must fit a phone screen. */
 .fb-column .fb-title {
-  font-size: clamp(var(--font-size-2xl), 7.4vw, var(--text-display-2-size));
+  font-size: clamp(var(--font-size-2xl), 5vw, 2.25rem);
 }
 
 @media (max-width: 620px) {
