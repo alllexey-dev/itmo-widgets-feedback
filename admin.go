@@ -12,30 +12,55 @@ import (
 	"unicode/utf8"
 )
 
-// Caddy sends /admin and /api/admin/* through Authelia and only then adds X-Feedback-Proxy-Secret.
-// Without the secret a request came from elsewhere on the docker network and the Remote-* headers
-// cannot be trusted.
+// The site's proxy removes every X-IW-* header a visitor sends, asks Backend who came and adds the answer
+// together with the service's secret (ITMO.Widgets ADR 0052). Without the secret a request came from elsewhere
+// on the docker network and none of its headers can be trusted.
 const (
-	proxySecretHeader = "X-Feedback-Proxy-Secret"
-	adminGroup        = "admins"
+	siteSecretHeader = "X-IW-Secret"
+	siteUserHeader   = "X-IW-User"
+	siteRoleHeader   = "X-IW-Role"
+	moderatorRole    = "moderator"
 )
 
+// moderator is a person with the service's role, by ISU number.
 type moderator struct {
 	User string `json:"user"`
-	Name string `json:"name"`
 }
 
 type moderatorKey struct{}
 
-func (s *server) authenticateAdmin(next http.Handler) http.Handler {
+// requireSite lets in only what came through the site's proxy.
+func (s *server) requireSite(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		secret := r.Header.Get(proxySecretHeader)
-		if s.cfg.proxySecret == "" || subtle.ConstantTimeCompare([]byte(secret), []byte(s.cfg.proxySecret)) != 1 {
+		if s.cfg.siteSecret != "" && !s.fromSite(r) {
 			writeError(w, http.StatusForbidden, "forbidden", "forbidden")
 			return
 		}
-		user := r.Header.Get("Remote-User")
-		if user == "" || !hasGroup(r.Header.Get("Remote-Groups"), adminGroup) {
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *server) fromSite(r *http.Request) bool {
+	return s.cfg.siteSecret != "" &&
+		subtle.ConstantTimeCompare([]byte(r.Header.Get(siteSecretHeader)), []byte(s.cfg.siteSecret)) == 1
+}
+
+// moderatorOf is the moderator behind a request, if the site named one.
+func (s *server) moderatorOf(r *http.Request) (moderator, bool) {
+	m := moderator{User: r.Header.Get(siteUserHeader)}
+	return m, s.fromSite(r) && m.User != "" && r.Header.Get(siteRoleHeader) == moderatorRole
+}
+
+// handleMe tells the public page whether to show the way to moderation.
+func (s *server) handleMe(w http.ResponseWriter, r *http.Request) {
+	_, ok := s.moderatorOf(r)
+	writeJSON(w, http.StatusOK, map[string]bool{"moderator": ok})
+}
+
+func (s *server) authenticateAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		m, ok := s.moderatorOf(r)
+		if !ok {
 			writeError(w, http.StatusForbidden, "forbidden", "forbidden")
 			return
 		}
@@ -43,18 +68,8 @@ func (s *server) authenticateAdmin(next http.Handler) http.Handler {
 			writeError(w, http.StatusForbidden, "csrf", "missing "+csrfHeader)
 			return
 		}
-		m := moderator{User: user, Name: r.Header.Get("Remote-Name")}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), moderatorKey{}, m)))
 	})
-}
-
-func hasGroup(groups, want string) bool {
-	for _, group := range strings.Split(groups, ",") {
-		if strings.TrimSpace(group) == want {
-			return true
-		}
-	}
-	return false
 }
 
 func moderatorFrom(ctx context.Context) moderator {

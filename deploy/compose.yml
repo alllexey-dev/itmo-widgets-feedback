@@ -1,7 +1,7 @@
-# Feedback site of ITMO.Widgets (https://fb.widgets.alllexey.dev). Source: ~/proj/itmo-widgets-feedback on the
+# Feedback site of ITMO.Widgets (https://widgets.alllexey.dev/ideas/). Source: ~/proj/itmo-widgets-feedback on the
 # owner's Mac, shipped by deploy/deploy.sh into /mnt/raid/srv/web/feedback (app/ = the source, data/ = SQLite and
-# uploads). .env: FEEDBACK_SECRET and FEEDBACK_PROXY_SECRET; the latter is also in /srv/data/edge/secrets.env,
-# Caddy adds it to /admin and /api/admin/* after Authelia.
+# uploads). .env: FEEDBACK_SECRET and FEEDBACK_SITE_SECRET; the latter is the secret of the service `ideas` in the
+# cabinet, the same value as IW_SECRET_IDEAS in /srv/data/edge/secrets.env: Caddy adds it to every request.
 name: feedback
 
 services:
@@ -13,7 +13,7 @@ services:
     user: "1000:1000"
     environment:
       FEEDBACK_SECRET: ${FEEDBACK_SECRET:?}
-      FEEDBACK_PROXY_SECRET: ${FEEDBACK_PROXY_SECRET:?}
+      FEEDBACK_SITE_SECRET: ${FEEDBACK_SITE_SECRET:?}
       GOMEMLIMIT: 100MiB
     volumes:
       - ./data:/data

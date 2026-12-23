@@ -20,7 +20,12 @@ set -euo pipefail
 stack=$1 backups=$2 rev=$3
 cd "$stack"
 if [[ ! -f .env ]]; then
-  echo "$stack/.env is missing: FEEDBACK_SECRET and FEEDBACK_PROXY_SECRET" >&2
+  echo "$stack/.env is missing: FEEDBACK_SECRET and FEEDBACK_SITE_SECRET" >&2
+  exit 1
+fi
+# Before anything changes: without the secret the new container would not start.
+if ! grep -q '^FEEDBACK_SITE_SECRET=.' .env; then
+  echo "$stack/.env has no FEEDBACK_SITE_SECRET, the secret of the service \`ideas\` in the cabinet" >&2
   exit 1
 fi
 if [[ -f data/feedback.db ]]; then

@@ -17,6 +17,7 @@ import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Text } from '@astryxdesign/core/Text';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { Token } from '@astryxdesign/core/Token';
+import { siteUrl, useNav } from '@itmo-widgets/frame';
 import { Check, ExternalLink, Image, Inbox, Lightbulb, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -57,9 +58,10 @@ function Loading({ label }: { label?: string }) {
   );
 }
 
-/** `/admin`: submissions and published ideas. Caddy and Authelia guard it; the backend checks again. */
+/** `/admin`: submissions and published ideas, for people with the role of a moderator in this service. */
 export default function AdminPage() {
   const notify = useNotify();
+  const isSignedIn = !!useNav()?.user;
   const isNarrow = useMediaQuery('(max-width: 640px)');
   const [tab, setTab] = useState<TabName>('submissions');
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied' | 'error'>('checking');
@@ -177,7 +179,16 @@ export default function AdminPage() {
   if (access === 'checking') {
     content = <Loading label="Проверяем доступ" />;
   } else if (access === 'denied') {
-    content = <EmptyState icon={<Lock size={32} />} title="Нет доступа" description="Модерация доступна только администраторам alllexey.dev" />;
+    content = (
+      <EmptyState
+        icon={<Lock size={32} />}
+        title="Нет доступа"
+        description={isSignedIn ? 'Эта страница только для модераторов' : 'Войдите аккаунтом модератора'}
+        actions={
+          isSignedIn ? <Button label="К идеям" href={BASE} /> : <Button label="Войти" variant="primary" href={siteUrl('/app/login')} />
+        }
+      />
+    );
   } else if (access === 'error') {
     content = (
       <LoadError

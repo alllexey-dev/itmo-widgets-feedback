@@ -1,6 +1,6 @@
-// Command feedback collects bug reports and ideas from ITMO.Widgets users (fb.widgets.alllexey.dev) and lets
-// them vote on the ideas the developer has published. The moderation pages sit behind Caddy and Authelia;
-// see admin.go for what the server trusts.
+// Command feedback collects bug reports and ideas from ITMO.Widgets users (widgets.alllexey.dev/ideas/) and lets
+// them vote on the ideas the developer has published. It is a service of the site: the proxy strips /ideas and
+// says who moderates; see admin.go for what the server trusts.
 package main
 
 import (
@@ -25,8 +25,9 @@ type config struct {
 	dataDir string
 	// secret keys the hashes of client addresses.
 	secret string
-	// proxySecret is what Caddy adds to admin requests after Authelia; empty disables moderation.
-	proxySecret string
+	// siteSecret is what the site's proxy adds to every request (X-IW-Secret); empty is for local development
+	// only: anyone gets in and moderation is disabled.
+	siteSecret string
 	// insecureCookies drops the Secure flag for local development over plain HTTP.
 	insecureCookies bool
 }
@@ -36,17 +37,17 @@ func loadConfig() config {
 		listen:          envOr("FEEDBACK_LISTEN", ":8080"),
 		dataDir:         envOr("FEEDBACK_DATA_DIR", "/data"),
 		secret:          os.Getenv("FEEDBACK_SECRET"),
-		proxySecret:     os.Getenv("FEEDBACK_PROXY_SECRET"),
+		siteSecret:      os.Getenv("FEEDBACK_SITE_SECRET"),
 		insecureCookies: os.Getenv("FEEDBACK_INSECURE_COOKIES") == "1",
 	}
 	if len(cfg.secret) < 32 {
 		log.Fatal("FEEDBACK_SECRET must be set (at least 32 characters)")
 	}
-	if cfg.proxySecret != "" && len(cfg.proxySecret) < 32 {
-		log.Fatal("FEEDBACK_PROXY_SECRET must be at least 32 characters")
+	if cfg.siteSecret != "" && len(cfg.siteSecret) < 32 {
+		log.Fatal("FEEDBACK_SITE_SECRET must be at least 32 characters")
 	}
-	if cfg.proxySecret == "" {
-		log.Print("FEEDBACK_PROXY_SECRET is not set: moderation is disabled")
+	if cfg.siteSecret == "" {
+		log.Print("FEEDBACK_SITE_SECRET is not set: moderation is disabled")
 	}
 	return cfg
 }

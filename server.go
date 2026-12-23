@@ -19,6 +19,8 @@ const (
 	// Every non-GET request carries this header: browsers cannot add it cross-site without CORS.
 	csrfHeader  = "X-Feedback-Csrf"
 	voterCookie = "fb_voter"
+	// servicePath is where the site serves this service; the proxy strips it, so only cookies need it.
+	servicePath = "/ideas/"
 )
 
 type server struct {
@@ -31,6 +33,7 @@ type server struct {
 
 func (s *server) routes(static fs.FS) http.Handler {
 	public := http.NewServeMux()
+	public.HandleFunc("GET /api/me", s.handleMe)
 	public.HandleFunc("GET /api/meta", s.handleMeta)
 	public.HandleFunc("GET /api/ideas", s.handleIdeas)
 	public.HandleFunc("POST /api/ideas/{id}/vote", s.handleVote)
@@ -49,11 +52,14 @@ func (s *server) routes(static fs.FS) http.Handler {
 	admin.HandleFunc("DELETE /api/admin/ideas/{id}", s.handleAdminDeleteIdea)
 
 	root := http.NewServeMux()
-	root.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	root.Handle("/api/admin/", s.authenticateAdmin(admin))
 	root.Handle("/api/", requireCsrf(public))
 	root.Handle("/", spaHandler(static))
-	return securityHeaders(root)
+
+	outer := http.NewServeMux()
+	outer.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	outer.Handle("/", s.requireSite(root))
+	return securityHeaders(outer)
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -79,7 +85,8 @@ func requireCsrf(next http.Handler) http.Handler {
 	})
 }
 
-// spaHandler serves the built frontend and falls back to index.html for client-side routes (/, /admin).
+// spaHandler serves the built frontend: a file, or index.html for its two pages. Any other address gets the same
+// document with a 404, and it draws the not-found page.
 func spaHandler(static fs.FS) http.Handler {
 	files := http.FileServer(http.FS(static))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -93,9 +100,19 @@ func spaHandler(static fs.FS) http.Handler {
 				return
 			}
 		}
+		page, err := fs.ReadFile(static, "index.html")
+		if err != nil {
+			writeInternal(w, r, err)
+			return
+		}
 		w.Header().Set("Cache-Control", "no-cache")
-		r.URL.Path = "/"
-		files.ServeHTTP(w, r)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if path != "" && strings.TrimSuffix(path, "/") != "admin" {
+			w.WriteHeader(http.StatusNotFound)
+		}
+		if r.Method != http.MethodHead {
+			_, _ = w.Write(page)
+		}
 	})
 }
 
@@ -172,7 +189,7 @@ func (s *server) voter(w http.ResponseWriter, r *http.Request, issue bool) strin
 	http.SetCookie(w, &http.Cookie{
 		Name:     voterCookie,
 		Value:    id,
-		Path:     "/api/",
+		Path:     servicePath + "api/",
 		MaxAge:   int((2 * 365 * 24 * time.Hour).Seconds()),
 		HttpOnly: true,
 		Secure:   !s.cfg.insecureCookies,

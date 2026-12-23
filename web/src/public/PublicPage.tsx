@@ -4,11 +4,14 @@ import { Center } from '@astryxdesign/core/Center';
 import { Heading } from '@astryxdesign/core/Heading';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Spinner } from '@astryxdesign/core/Spinner';
-import { VStack } from '@astryxdesign/core/Stack';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { Lightbulb } from 'lucide-react';
+import { useNav } from '@itmo-widgets/frame';
+import { Inbox, Lightbulb } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 
+import { here } from '../base';
+import { isModerator } from '../lib/admin';
 import { api, type Meta } from '../lib/api';
 import { readLaunchContext } from '../lib/context';
 import { useNotify } from '../lib/notify';
@@ -26,7 +29,7 @@ const IdeaDialog = lazy(() => import('./IdeaDialog'));
 import '../shared/shared.css';
 import './public.css';
 
-/** `/`: the feedback form, with published ideas floating beside it (wide screens) or under it. */
+/** The feedback form, with published ideas floating beside it (wide screens) or under it. */
 export function PublicPage() {
   const notify = useNotify();
   const { items } = useIdeas();
@@ -37,6 +40,22 @@ export function PublicPage() {
   const [isListOpen, setListOpen] = useState(false);
   const isPhone = useMediaQuery('(max-width: 640px)');
   const isWide = useMediaQuery(`(min-width: ${CLOUD_MIN_WIDTH}px)`);
+
+  // Only a signed-in visitor can have a role; asking for everybody would wait for Backend for nothing.
+  const isu = useNav()?.user?.isu;
+  const [canModerate, setCanModerate] = useState(false);
+  useEffect(() => {
+    let isCurrent = true;
+    if (isu === undefined) setCanModerate(false);
+    else
+      isModerator().then(
+        (yes) => isCurrent && setCanModerate(yes),
+        () => undefined,
+      );
+    return () => {
+      isCurrent = false;
+    };
+  }, [isu]);
 
   const opened = openId === null ? undefined : items.find((i) => i.id === openId);
 
@@ -79,7 +98,16 @@ export function PublicPage() {
     ) : null;
 
   return (
-    <SitePage actions={ideasButton}>
+    <SitePage
+      actions={
+        <HStack gap={2} vAlign="center">
+          {canModerate ? (
+            <Button label="Модерация" variant="ghost" size="sm" isIconOnly={isPhone} icon={<Inbox size={16} />} href={here('/admin')} />
+          ) : null}
+          {ideasButton}
+        </HStack>
+      }
+    >
       {isWide && items.length > 0 ? <IdeaCloud items={items} isPaused={isListOpen || openId !== null} onOpen={open} /> : null}
 
       <VStack gap={6} className="fb-column">

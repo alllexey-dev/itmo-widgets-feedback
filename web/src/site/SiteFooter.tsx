@@ -3,17 +3,14 @@ import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 
 import { BrandIcon } from './BrandIcon';
-import { DELETE_ACCOUNT, GITHUB, MAIN_SITE, PRIVACY, TELEGRAM } from './links';
+import { DELETE_ACCOUNT, GITHUB, PRIVACY, TELEGRAM } from './links';
 
-/** The footer of the main website's pages, with a link back to the site in place of this form. */
+/** The footer of the site's public pages. */
 export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="site-wrap site-footer-inner">
         <HStack as="nav" aria-label="Ссылки" gap={5} wrap="wrap" vAlign="center">
-          <Link href={MAIN_SITE} isStandalone color="secondary">
-            Сайт ITMO.Widgets
-          </Link>
           <Link href={PRIVACY} isStandalone color="secondary">
             Политика конфиденциальности
           </Link>

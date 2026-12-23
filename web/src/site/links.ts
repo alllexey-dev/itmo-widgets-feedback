@@ -1,7 +1,5 @@
-/** Addresses of the main website and the project; the feedback site links back to them as plain links. */
-export const MAIN_SITE = 'https://widgets.alllexey.dev';
-export const PRIVACY = `${MAIN_SITE}/privacy.html`;
-export const DELETE_ACCOUNT = `${MAIN_SITE}/delete-account`;
+/** Pages of the site this service is a part of, and the project elsewhere. */
+export const PRIVACY = '/privacy.html';
+export const DELETE_ACCOUNT = '/delete-account';
 export const GITHUB = 'https://github.com/alllexey-dev/ITMO.Widgets';
 export const TELEGRAM = 'https://t.me/itmowidgets';
-

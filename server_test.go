@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	testSecret      = "test-secret-test-secret-test-secret"
-	testProxySecret = "proxy-secret-proxy-secret-proxy-secret"
+	testSecret     = "test-secret-test-secret-test-secret"
+	testSiteSecret = "site-secret-site-secret-site-secret"
 )
 
 type harness struct {
@@ -44,7 +44,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	srv := &server{
-		cfg:     config{secret: testSecret, proxySecret: testProxySecret},
+		cfg:     config{secret: testSecret, siteSecret: testSiteSecret},
 		store:   db,
 		files:   files,
 		submits: newRateLimiter(100, time.Minute),
@@ -72,6 +72,7 @@ func (h *harness) do(req request) *httptest.ResponseRecorder {
 		r.Header.Set(csrfHeader, "1")
 	}
 	r.Header.Set("X-Real-IP", "198.51.100.7")
+	r.Header.Set(siteSecretHeader, testSiteSecret)
 	for k, v := range req.headers {
 		r.Header.Set(k, v)
 	}
@@ -84,7 +85,7 @@ func (h *harness) do(req request) *httptest.ResponseRecorder {
 }
 
 func adminHeaders() map[string]string {
-	return map[string]string{proxySecretHeader: testProxySecret, "Remote-User": "alllexey", "Remote-Groups": "admins"}
+	return map[string]string{siteUserHeader: "100000", siteRoleHeader: moderatorRole}
 }
 
 func (h *harness) admin(method, path string, body any) *httptest.ResponseRecorder {
@@ -328,21 +329,77 @@ func TestHiddenIdeasAreNotListedOrVotable(t *testing.T) {
 	}
 }
 
-func TestAdminRequiresProxySecretAndAdminsGroup(t *testing.T) {
+func TestModerationNeedsTheRoleTheSiteNamed(t *testing.T) {
 	h := newHarness(t)
-	cases := map[string]map[string]string{
-		"no secret":    {"Remote-User": "alllexey", "Remote-Groups": "admins"},
-		"wrong secret": {proxySecretHeader: "nope", "Remote-User": "alllexey", "Remote-Groups": "admins"},
-		"not an admin": {proxySecretHeader: testProxySecret, "Remote-User": "guest", "Remote-Groups": "users"},
+	cases := map[string]struct {
+		headers map[string]string
+		status  int
+	}{
+		"moderator":    {adminHeaders(), http.StatusOK},
+		"anonymous":    {nil, http.StatusForbidden},
+		"no role":      {map[string]string{siteUserHeader: "100000"}, http.StatusForbidden},
+		"another role": {map[string]string{siteUserHeader: "100000", siteRoleHeader: "reader"}, http.StatusForbidden},
+		"no user":      {map[string]string{siteRoleHeader: moderatorRole}, http.StatusForbidden},
+		"old headers":  {map[string]string{"Remote-User": "alllexey", "Remote-Groups": "admins"}, http.StatusForbidden},
 	}
-	for name, headers := range cases {
+	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			w := h.do(request{method: http.MethodGet, path: "/api/admin/submissions", headers: headers})
+			list := h.do(request{method: http.MethodGet, path: "/api/admin/submissions", headers: c.headers})
+			me := h.do(request{method: http.MethodGet, path: "/api/me", headers: c.headers})
 
-			if w.Code != http.StatusForbidden {
-				t.Fatalf("status %d", w.Code)
+			if list.Code != c.status {
+				t.Fatalf("status %d, want %d", list.Code, c.status)
+			}
+			if got := decode[map[string]bool](t, me)["moderator"]; got != (c.status == http.StatusOK) {
+				t.Fatalf("moderator is %v", got)
 			}
 		})
+	}
+}
+
+func TestOnlyTheSiteReachesTheService(t *testing.T) {
+	h := newHarness(t)
+	for _, path := range []string{"/", "/api/ideas", "/api/me", "/api/admin/ideas"} {
+		headers := adminHeaders()
+		headers[siteSecretHeader] = "nope"
+		if w := h.do(request{method: http.MethodGet, path: path, headers: headers}); w.Code != http.StatusForbidden {
+			t.Errorf("%s with a wrong secret: %d", path, w.Code)
+		}
+	}
+	if w := h.do(request{method: http.MethodGet, path: "/healthz", headers: map[string]string{siteSecretHeader: ""}}); w.Code != http.StatusOK {
+		t.Errorf("health check: %d", w.Code)
+	}
+}
+
+func TestWithoutASecretThereIsNoModeration(t *testing.T) {
+	h := newHarness(t)
+	h.srv.cfg.siteSecret = ""
+	headers := adminHeaders()
+	headers[siteSecretHeader] = ""
+
+	public := h.do(request{method: http.MethodGet, path: "/api/ideas", headers: headers})
+	admin := h.do(request{method: http.MethodGet, path: "/api/admin/ideas", headers: headers})
+
+	if public.Code != http.StatusOK || admin.Code != http.StatusForbidden {
+		t.Fatalf("public %d, admin %d", public.Code, admin.Code)
+	}
+}
+
+func TestUnknownAddressIsThePageWithA404(t *testing.T) {
+	h := newHarness(t)
+	for path, status := range map[string]int{"/": 200, "/?kind=bug": 200, "/admin": 200, "/admin/": 200, "/nope": 404, "/admin/nope": 404} {
+		w := h.do(request{method: http.MethodGet, path: path})
+		if w.Code != status || !strings.Contains(w.Body.String(), "app") {
+			t.Errorf("%s: %d %q", path, w.Code, w.Body)
+		}
+	}
+}
+
+func TestVoterCookieStaysInsideTheService(t *testing.T) {
+	h := newHarness(t)
+	w := h.vote(h.publishIdea("Идея").ID, 1, nil, "198.51.100.7")
+	if c := w.Result().Cookies(); len(c) != 1 || c[0].Path != "/ideas/api/" || !c[0].HttpOnly || !c[0].Secure {
+		t.Fatalf("cookies %v", c)
 	}
 }
 

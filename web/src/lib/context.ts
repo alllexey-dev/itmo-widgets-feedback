@@ -2,7 +2,7 @@ import type { Kind, Platform } from "./api";
 
 /**
  * What the app can pass in the link to the form, so users do not have to type it:
- * https://fb.widgets.alllexey.dev/?kind=bug&platform=android&version=2.3.0&device=Pixel%207
+ * https://widgets.alllexey.dev/ideas/?kind=bug&platform=android&version=2.3.0&device=Pixel%207
  */
 export type LaunchContext = { kind: Kind; platform: Platform; version: string; device: string };
 

@@ -1,3 +1,4 @@
+import { here } from "../base";
 import { api, type Idea, type IdeaStatus, type Kind, type Submission, type SubmissionStatus } from "./api";
 
 export type SubmissionFilter = { status: SubmissionStatus | ""; kind: Kind | "" };
@@ -5,9 +6,12 @@ export type IdeaDraft = { title: string; body: string; status: IdeaStatus; hidde
 
 const query = (f: SubmissionFilter) => new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
 
-/** Moderation API; Caddy and Authelia guard it, the backend checks the proxy secret and the admins group. */
+/** Whether the visitor may moderate; the site answers from their role in this service. */
+export const isModerator = async () => (await api<{ moderator: boolean }>("/api/me")).moderator;
+
+/** Moderation API: the server checks the role the site named on every request. */
 export const moderation = {
-  me: () => api<{ user: string; name: string }>("/api/admin/me"),
+  me: () => api<{ user: string }>("/api/admin/me"),
   submissions: (f: SubmissionFilter) =>
     api<{ submissions: Submission[]; counts: Partial<Record<SubmissionStatus, number>> }>(`/api/admin/submissions?${query(f)}`),
   submission: (id: number) => api<Submission>(`/api/admin/submissions/${id}`),
@@ -20,4 +24,4 @@ export const moderation = {
   deleteIdea: (id: number) => api<void>(`/api/admin/ideas/${id}`, { method: "DELETE" }),
 };
 
-export const attachmentUrl = (id: string, download = false) => `/api/admin/attachments/${id}${download ? "?download=1" : ""}`;
+export const attachmentUrl = (id: string, download = false) => here(`/api/admin/attachments/${id}${download ? "?download=1" : ""}`);

@@ -2,20 +2,18 @@ import '@itmo-widgets/frame/styles.css';
 
 import { Center } from '@astryxdesign/core/Center';
 import { Spinner } from '@astryxdesign/core/Spinner';
-import { configureSite, FrameProviders, start } from '@itmo-widgets/frame';
+import { FrameProviders, Missing, start } from '@itmo-widgets/frame';
 import { lazy, StrictMode, Suspense } from 'react';
 
-import { BASE, here } from './base';
+import { here, IDEAS } from './base';
 import { PublicPage } from './public/PublicPage';
-import { MAIN_SITE } from './site/links';
 
 const AdminPage = lazy(() => import('./admin/AdminPage'));
 
-// On its own domain the service cannot ask the site who the visitor is: the header only links there.
-if (BASE === '/') configureSite(MAIN_SITE);
-
-// Two pages, no router: /admin is behind Authelia, everything else is the public form.
-const isAdmin = location.pathname === here('/admin') || location.pathname.startsWith(here('/admin/'));
+// Two pages, no router: the form and the moderation. The server answers 404 to any other address.
+const path = location.pathname.replace(/\/$/, '');
+const isAdmin = path === here('/admin');
+const isForm = `${path}/` === here('/');
 
 start(
   <StrictMode>
@@ -30,8 +28,10 @@ start(
         >
           <AdminPage />
         </Suspense>
-      ) : (
+      ) : isForm ? (
         <PublicPage />
+      ) : (
+        <Missing current={IDEAS} />
       )}
     </FrameProviders>
   </StrictMode>,

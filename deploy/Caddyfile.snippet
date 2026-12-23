@@ -1,35 +1,13 @@
-# For stacks/edge/Caddyfile in ~/proj/srvscripts. Moderation goes through Authelia first; only then Caddy adds the
-# proxy secret the app checks. Public paths never carry Remote-* headers or the secret.
+# For stacks/edge/Caddyfile in ~/proj/srvscripts.
+#
+# In the site block of widgets.alllexey.dev, before its other `handle` blocks. The service is public; Backend is
+# asked who came only for the paths at the end. The snippet is in stacks/edge/services.caddy.
+#
+#	import iw_open ideas feedback:8080 "{$IW_SECRET_IDEAS}" itmowidgets:8080 /ideas/api/me /ideas/api/admin/*
+
+# The address of the form in released apps. The query (?platform=...&version=...&device=...) stays.
 fb.widgets.alllexey.dev {
 	import common
 	import strict_headers
-	request_body {
-		max_size 230MB
-	}
-	@admin path /admin /admin/* /api/admin/*
-	handle @admin {
-		import admin
-		reverse_proxy feedback:8080 {
-			header_up X-Real-IP {remote_host}
-			header_up X-Feedback-Proxy-Secret "{$FEEDBACK_PROXY_SECRET}"
-		}
-	}
-	handle {
-		reverse_proxy feedback:8080 {
-			header_up X-Real-IP {remote_host}
-			header_up -Remote-User
-			header_up -Remote-Groups
-			header_up -Remote-Name
-			header_up -Remote-Email
-			header_up -X-Feedback-Proxy-Secret
-		}
-	}
+	redir https://widgets.alllexey.dev/ideas{uri} 302
 }
-
-# stacks/auth/configuration.yml, access_control.rules:
-#    - domain: fb.widgets.alllexey.dev
-#      resources:
-#        - '^/admin([/?].*)?$'
-#        - '^/api/admin/.*$'
-#      policy: two_factor
-#      subject: group:admins
