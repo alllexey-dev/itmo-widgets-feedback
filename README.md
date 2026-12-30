@@ -28,7 +28,7 @@
   кабинете сайта.
 
 Приложение открывает форму с уже заполненным контекстом:
-`https://widgets.alllexey.dev/ideas/?kind=bug&platform=android&version=2.3.0&device=Pixel%208`
+`https://widgets.alllexey.dev/ideas/?kind=bug&platform=android&version=2.4.2&device=Pixel%209`
 (`kind`: `bug`, `idea`, `other`; `platform`: `android`, `ios`, `web`). Выпущенные версии открывают прежний адрес,
 `https://fb.widgets.alllexey.dev/?...`: он перенаправляет на новый с теми же параметрами.
 
@@ -56,7 +56,8 @@
 | [itmo-widgets-agent](https://github.com/alllexey-dev/itmo-widgets-agent) | Агент для компьютера или сервера: автозапись на спорт без телефона |
 | [itmo-mcp](https://github.com/alllexey-dev/itmo-mcp) | MCP-сервер ИТМО для Claude, Codex, Cursor и других ассистентов |
 | [my-itmo-api](https://github.com/alllexey-dev/my-itmo-api) | Библиотека для My ITMO и БАРС: Kotlin Multiplatform и Java |
-| **itmo-widgets-feedback** (этот репозиторий) | Сайт обратной связи |
+| [itmo-map](https://github.com/alllexey-dev/itmo-map) | Карта кампуса и редактор планов |
+| **itmo-widgets-feedback** (этот репозиторий) | Сайт обратной связи: ошибки, идеи и голосование |
 
 ## Разработчикам
 
